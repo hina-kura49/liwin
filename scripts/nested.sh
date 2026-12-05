@@ -31,7 +31,7 @@ case "$mode" in devkit|headless) ;; *) echo "unknown mode '$mode'" >&2; exit 2 ;
 rm -rf "$sb/config/dconf"
 mkdir -p "$sb/config" "$sb/data/gnome-shell/extensions" "$sb/cache"
 rm -rf "$sb/data/gnome-shell/extensions/liwin@kura"
-cp -r "$ext_src" "$sb/data/gnome-shell/extensions/"
+cp -R "$ext_src" "$sb/data/gnome-shell/extensions/"
 
 export XDG_CONFIG_HOME="$sb/config" XDG_DATA_HOME="$sb/data" XDG_CACHE_HOME="$sb/cache"
 
@@ -58,7 +58,7 @@ reap_sandbox() {
     local pid
     for pid in $(pgrep -u "$(id -u)"); do
         [[ $pid == "$$" ]] && continue
-        if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | grep -qxF "XDG_CONFIG_HOME=$sb/config"; then
+        if grep -qxF "XDG_CONFIG_HOME=$sb/config" < <(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null); then
             kill "$pid" 2>/dev/null || true
         fi
     done
@@ -73,7 +73,7 @@ unmount_sandbox() {
         fusermount3 -u -z "$mnt" 2>/dev/null || fusermount -u -z "$mnt" 2>/dev/null || true
     done
     # Never delete through a mount: the document portal exposes real files.
-    if findmnt -rn -o TARGET | grep -qF "$run_dir/"; then
+    if grep -qF "$run_dir/" < <(findmnt -rn -o TARGET); then
         echo "nested.sh: $run_dir still has mounts; not removing it" >&2
         return 0
     fi

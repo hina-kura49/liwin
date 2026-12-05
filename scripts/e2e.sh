@@ -27,7 +27,7 @@ cleanup() {
     # a pattern that could match this script or other processes).
     local pid
     for pid in $(pgrep -x gnome-shell || true); do
-        if tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -q -- "--wayland-display liwin-nested-0"; then
+        if grep -q -- "--wayland-display liwin-nested-0" < <(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null); then
             kill -TERM "$pid" 2>/dev/null || true
         fi
     done
@@ -48,8 +48,8 @@ wait_for 30 "sandbox env" test -f "$sb/env"
 # shellcheck disable=SC1091
 source "$sb/env"
 connected() {
-    busctl --user get-property io.github.liwin.Daemon /io/github/liwin/Daemon \
-        io.github.liwin.Daemon1 ShellConnected | grep -q true
+    grep -q true < <(busctl --user get-property io.github.liwin.Daemon /io/github/liwin/Daemon \
+        io.github.liwin.Daemon1 ShellConnected)
 }
 wait_for 30 "extension to connect to the daemon" connected
 echo "e2e: extension connected"
@@ -102,7 +102,7 @@ geometry
 echo "e2e: move-node-to-workspace 2 re-tiled workspace 1"
 
 # Keybindings were sent to the extension, grabbed, and acknowledged.
-applied() { sed 's/\x1b\[[0-9;]*m//g' "$sb/daemon.log" | grep -q 'KeybindingsApplied grabbed=2 rejected=\[2\]'; }
+applied() { grep -q 'KeybindingsApplied grabbed=2 rejected=\[2\]' < <(sed 's/\x1b\[[0-9;]*m//g' "$sb/daemon.log"); }
 wait_for 5 "keybindings to be applied" applied
 echo "e2e: alt-h/alt-l grabbed, cmd-a (GNOME show-apps) rejected"
 
